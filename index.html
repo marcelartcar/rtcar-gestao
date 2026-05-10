@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>RTCar</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#F5F6FA;--bg2:#FFF;--bg3:#F0F2F7;--bg4:#E8EBF4;
+  --brd:#E2E5EF;--brd2:#CBD0E0;
+  --txt:#1A1D2E;--txt2:#5A6380;--txt3:#9BA3BC;
+  --acc:#2563EB;--accl:#EFF4FF;--accd:#1D4ED8;
+  --grn:#16A34A;--grnl:#F0FDF4;
+  --red:#DC2626;--redl:#FEF2F2;
+  --yel:#D97706;--yell:#FFFBEB;
+  --pur:#7C3AED;--purl:#F5F3FF;
+  --org:#EA580C;--orgl:#FFF7ED;
+  --cyn:#0891B2;--cynl:#ECFEFF;
+  --pnk:#DB2777;--pnkl:#FDF2F8;
+  --fnt:'Plus Jakarta Sans',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:14px;--r2:10px;--r3:6px;
+  --sh:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh2:0 4px 16px rgba(0,0,0,.1);
+  --nh:64px;--sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--fnt);font-size:15px;overflow:hidden}
+#ls{position:fixed;inset:0;background:linear-gradient(135deg,#EFF4FF 0%,#F5F6FA 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;z-index:1000}
+.llogo{width:68px;height:68px;background:var(--acc);border-radius:20px;display:flex;align-items:center;justify-content:center;margin-bottom:24px;box-shadow:0 8px 24px rgba(37,99,235,.28)}
+.llogo svg{width:34px;height:34px;color:#fff}
+.ltit{font-size:28px;font-weight:700;letter-spacing:-.03em;margin-bottom:4px}
+.lsub{font-size:14px;color:var(--txt2);margin-bottom:36px}
+.lbox{width:100%;max-width:380px}
+.lfld{margin-bottom:16px}
+.llab{font-size:12px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.linp{width:100%;background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r2);color:var(--txt);font-family:var(--fnt);font-size:15px;padding:12px 14px;outline:none;transition:border-color .15s;box-shadow:var(--sh)}
+.linp:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.lerr{font-size:13px;color:var(--red);margin-top:8px;display:none}
+.lbtn{width:100%;background:var(--acc);color:#fff;border:none;border-radius:var(--r2);font-family:var(--fnt);font-size:15px;font-weight:700;padding:13px;cursor:pointer;margin-top:8px;box-shadow:0 4px 12px rgba(37,99,235,.3);transition:background .15s}
+.lbtn:active{background:var(--accd)}
+.lftr{font-size:12px;color:var(--txt3);margin-top:28px}
+#app{height:100vh;display:flex;flex-direction:column;display:none}
+#nav{display:flex;background:var(--bg2);border-top:1.5px solid var(--brd);order:2;padding-bottom:var(--sb);flex-shrink:0}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:10px 0;cursor:pointer;color:var(--txt3);border:none;background:none;transition:color .15s}
+.nb.on{color:var(--acc)}
+.nb svg{width:22px;height:22px}
+.nb span{font-size:10px;font-weight:700;letter-spacing:.02em}
+#pages{flex:1;overflow:hidden;order:1;position:relative}
+.pg{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;padding:0 16px calc(16px + var(--sb))}
+.pg.on{display:block}
+.pgk{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;padding:0 0 16px 16px}
+.pgk.on{display:block}
+.tb{position:sticky;top:0;background:var(--bg);z-index:10;padding:16px 0 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--brd);margin-bottom:16px}
+.pt{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.ps{font-size:13px;color:var(--txt2);margin-top:1px}
+.upill{display:flex;align-items:center;gap:7px;background:var(--bg3);border:1px solid var(--brd);border-radius:20px;padding:5px 10px 5px 6px;cursor:pointer}
+.uav{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.unm{font-size:12px;font-weight:600;color:var(--txt2)}
+.mg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.mg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.mc{background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
+.mlb{font-size:11px;color:var(--txt2);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.mv{font-size:26px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.ms{font-size:11px;color:var(--txt3);margin-top:4px}
+.mc.macc{border-color:rgba(37,99,235,.25);background:var(--accl)}
+.mc.mdan{border-color:rgba(220,38,38,.25);background:var(--redl)}
+.mc.mwrn{border-color:rgba(217,119,6,.25);background:var(--yell)}
+.mc.mok{border-color:rgba(22,163,74,.25);background:var(--grnl)}
+.mc.mpur{border-color:rgba(124,58,237,.25);background:var(--purl)}
+.mc.mcyn{border-color:rgba(8,145,178,.25);background:var(--cynl)}
+.bdg{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.bred{background:var(--redl);color:var(--red)}
+.byel{background:var(--yell);color:var(--yel)}
+.bgrn{background:var(--grnl);color:var(--grn)}
+.bblu{background:var(--accl);color:var(--acc)}
+.bgry{background:var(--bg3);color:var(--txt2)}
+.bpur{background:var(--purl);color:var(--pur)}
+.borg{background:var(--orgl);color:var(--org)}
+.bcyn{background:var(--cynl);color:var(--cyn)}
+.card{background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.csm{padding:12px 14px}
+.vc{background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r);padding:14px;margin-bottom:10px;cursor:pointer;box-shadow:var(--sh)}
+.vc:active{transform:scale(.98)}
+.vc.vdan{border-left:4px solid var(--red)}
+.vc.vwrn{border-left:4px solid var(--yel)}
+.vc.vok{border-left:4px solid var(--grn)}
+.spill{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px}
+.sp{flex-shrink:0;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid var(--brd);color:var(--txt2);background:var(--bg2);white-space:nowrap;transition:all .15s}
+.sp.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.sw{position:relative;margin-bottom:14px}
+.sw input{width:100%;background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r2);color:var(--txt);font-family:var(--fnt);font-size:14px;padding:10px 12px 10px 38px;outline:none}
+.sw input:focus{border-color:var(--acc)}
+.si{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--txt3)}
+.alc{border-radius:var(--r2);padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.alc.dan{background:var(--redl);border:1px solid rgba(220,38,38,.18)}
+.alc.wrn{background:var(--yell);border:1px solid rgba(217,119,6,.18)}
+.alc.inf{background:var(--accl);border:1px solid rgba(37,99,235,.18)}
+.alc.ok{background:var(--grnl);border:1px solid rgba(22,163,74,.18)}
+.alc.pur{background:var(--purl);border:1px solid rgba(124,58,237,.18)}
+.ai{font-size:16px;flex-shrink:0;margin-top:1px}
+.at{font-size:13px;line-height:1.5}
+.at strong{display:block;font-weight:700;margin-bottom:2px}
+.kwrap{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;align-items:flex-start;padding-right:16px}
+.kcol{flex-shrink:0;width:248px;background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.kh{padding:12px 14px;border-bottom:1.5px solid var(--brd);display:flex;align-items:center;justify-content:space-between}
+.kt{font-size:13px;font-weight:700}
+.kn{font-size:12px;font-family:var(--mono);font-weight:500;background:var(--bg3);padding:2px 8px;border-radius:10px;color:var(--txt2)}
+.kb{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.kc{background:var(--bg);border:1.5px solid var(--brd);border-radius:var(--r2);padding:10px 12px;cursor:pointer}
+.km{font-size:13px;font-weight:700;margin-bottom:3px}
+.kpl{font-family:var(--mono);font-size:11px;color:var(--txt2)}
+.kti{font-size:11px;color:var(--txt3);margin-top:5px}
+.bcht{display:flex;flex-direction:column;gap:10px}
+.br{display:grid;grid-template-columns:130px 1fr 36px;gap:8px;align-items:center}
+.bn{font-size:12px;color:var(--txt2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btr{background:var(--bg3);border-radius:4px;height:8px;overflow:hidden}
+.bf{height:8px;border-radius:4px}
+.bv{font-size:12px;font-family:var(--mono);color:var(--txt2);text-align:right;font-weight:500}
+.stit{font-size:11px;color:var(--txt2);text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin:20px 0 10px}
+#mbg{display:none;position:fixed;inset:0;background:rgba(15,20,40,.35);z-index:100;align-items:flex-end;backdrop-filter:blur(2px)}
+#mbg.on{display:flex}
+#mod{background:var(--bg2);border-radius:22px 22px 0 0;width:100%;max-height:90vh;overflow-y:auto;padding:20px 20px calc(20px + var(--sb));box-shadow:0 -8px 40px rgba(0,0,0,.14)}
+.mhdl{width:36px;height:4px;background:var(--brd2);border-radius:2px;margin:0 auto 20px}
+.mtit{font-size:18px;font-weight:700;margin-bottom:16px;letter-spacing:-.02em}
+.mlab{font-size:11px;color:var(--txt2);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.mobs{font-size:13px;color:var(--txt2);background:var(--bg3);border-radius:var(--r2);padding:10px 12px;line-height:1.6;border:1px solid var(--brd);max-height:120px;overflow-y:auto}
+select,input,textarea{width:100%;background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r2);color:var(--txt);font-family:var(--fnt);font-size:14px;padding:10px 12px;outline:none;transition:border-color .15s;appearance:none}
+select:focus,input:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.08)}
+textarea{resize:none;min-height:80px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 20px;border-radius:var(--r2);font-size:14px;font-weight:700;cursor:pointer;border:none;font-family:var(--fnt);transition:all .15s}
+.btn:active{transform:scale(.97)}
+.bpri{background:var(--acc);color:#fff;width:100%;margin-top:8px}
+.bgho{background:var(--bg3);color:var(--txt2);border:1.5px solid var(--brd);width:100%;margin-top:8px}
+.bdng{background:var(--redl);color:var(--red);border:1px solid rgba(220,38,38,.2);width:100%;margin-top:8px}
+.bsuc{background:var(--grnl);color:var(--grn);border:1.5px solid rgba(22,163,74,.2);width:100%;margin-top:8px}
+.fab{position:fixed;bottom:calc(var(--nh)+16px+var(--sb));right:16px;width:52px;height:52px;border-radius:50%;background:var(--acc);border:none;color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(37,99,235,.35);z-index:50}
+.fab:active{transform:scale(.92)}
+#tst{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--txt);color:var(--bg2);border-radius:20px;padding:10px 20px;font-size:13px;font-weight:600;z-index:300;transition:transform .3s;white-space:nowrap;box-shadow:var(--sh2)}
+#tst.on{transform:translateX(-50%) translateY(0)}
+.drop-zone{border:2px dashed var(--brd2);border-radius:var(--r);padding:32px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--bg3)}
+.drop-zone.over{border-color:var(--acc);background:var(--accl)}
+.drop-zone input{display:none}
+.srow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--brd)}
+.srow:last-child{border-bottom:none}
+.slbl{font-size:13px;color:var(--txt2)}
+.sval{font-size:13px;font-weight:700;font-family:var(--mono)}
+.pbar{height:6px;background:var(--bg3);border-radius:3px;overflow:hidden;margin-top:6px}
+.pfill{height:6px;border-radius:3px}
+.usr-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--brd)}
+.usr-row:last-child{border-bottom:none}
+.uavbig{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.rtag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+.rmaster{background:var(--purl);color:var(--pur)}
+.reditor{background:var(--accl);color:var(--acc)}
+.rviewer{background:var(--bg3);color:var(--txt2)}
+
+/* WEEKLY REPORT */
+.wk-header{background:linear-gradient(135deg,var(--acc) 0%,#1e40af 100%);border-radius:var(--r);padding:20px;margin-bottom:16px;color:#fff}
+.wk-title{font-size:18px;font-weight:700;margin-bottom:4px}
+.wk-sub{font-size:13px;opacity:.8}
+.wk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.wk-stat{background:rgba(255,255,255,.15);border-radius:var(--r2);padding:12px;text-align:center;backdrop-filter:blur(4px)}
+.wk-stat-val{font-size:24px;font-weight:700;line-height:1}
+.wk-stat-lbl{font-size:11px;opacity:.8;margin-top:3px}
+.section-card{background:var(--bg2);border:1.5px solid var(--brd);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.section-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--brd)}
+.section-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.section-name{font-size:14px;font-weight:700}
+.section-resp{font-size:12px;color:var(--txt2);margin-top:1px}
+.person-chip{display:inline-flex;align-items:center;gap:5px;background:var(--bg3);border:1px solid var(--brd);border-radius:20px;padding:4px 10px;font-size:12px;font-weight:600;margin:2px}
+.person-av{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0}
+.hist-item{padding:12px 14px;border-radius:var(--r2);border:1px solid var(--brd);margin-bottom:8px;cursor:pointer;background:var(--bg2)}
+.hist-item:active{background:var(--bg3)}
+.hist-week{font-size:13px;font-weight:700}
+.hist-sub{font-size:12px;color:var(--txt2);margin-top:2px}
+.hist-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tab-bar{display:flex;gap:0;margin-bottom:16px;background:var(--bg3);border-radius:var(--r2);padding:4px}
+.tab{flex:1;text-align:center;padding:8px;font-size:13px;font-weight:600;border-radius:var(--r3);cursor:pointer;color:var(--txt2);transition:all .15s}
+.tab.on{background:var(--bg2);color:var(--acc);box-shadow:var(--sh)}
+.chart-wrap{position:relative;width:100%;height:220px;margin-bottom:8px}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--brd2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="ls">
+  <div class="llogo"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v10a2 2 0 01-2 2h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg></div>
+  <div class="ltit">RTCar</div>
+  <div class="lsub">Gestão de Preparação de Veículos</div>
+  <div class="lbox">
+    <div class="lfld"><div class="llab">Usuário</div><input class="linp" id="liu" type="text" placeholder="seu.usuario" autocomplete="username" autocapitalize="none"></div>
+    <div class="lfld"><div class="llab">Senha</div><input class="linp" id="lip" type="password" placeholder="••••••••"></div>
+    <div class="lerr" id="lerr">Usuário ou senha incorretos</div>
+    <button class="lbtn" onclick="doLogin()">Entrar</button>
+  </div>
+  <div class="lftr">RTCar © 2026 — Acesso restrito</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+<div id="pages">
+
+<!-- PAINEL -->
+<div class="pg on" id="pg-dash">
+  <div class="tb">
+    <div><div class="pt">Painel</div><div class="ps" id="dd">—</div></div>
+    <div class="upill" onclick="openProfile()"><div class="uav" id="uav">M</div><span class="unm" id="unm">Master</span></div>
+  </div>
+  <div class="mg" id="dm"></div>
+  <div class="stit">Distribuição por etapa</div>
+  <div class="card csm" id="dbc"></div>
+  <div class="stit">🚨 Alertas ativos</div>
+  <div id="dal"></div>
+  <div class="stit">Previsão de conclusão</div>
+  <div class="card csm" id="dfc"></div>
+</div>
+
+<!-- SEMANAL -->
+<div class="pg" id="pg-sem">
+  <div class="tb"><div><div class="pt">Semanal</div><div class="ps" id="sem-sub">Relatório por equipe</div></div>
+    <button class="btn" id="btn-fechar" style="background:var(--accl);color:var(--acc);border:1.5px solid rgba(37,99,235,.2);padding:7px 14px;font-size:12px" onclick="fecharSemana()">📌 Fechar semana</button>
+  </div>
+  <div class="tab-bar">
+    <div class="tab on" onclick="semTab('atual',this)">Esta semana</div>
+    <div class="tab" onclick="semTab('hist',this)">Histórico</div>
+    <div class="tab" onclick="semTab('graf',this)">Gráficos</div>
+  </div>
+  <div id="sem-atual"></div>
+  <div id="sem-hist" style="display:none"></div>
+  <div id="sem-graf" style="display:none"></div>
+</div>
+
+<!-- VEÍCULOS -->
+<div class="pg" id="pg-veic">
+  <div class="tb">
+    <div><div class="pt">Veículos</div><div class="ps" id="vcc">—</div></div>
+    <button class="btn" id="btn-novo" style="background:var(--accl);color:var(--acc);border:1.5px solid rgba(37,99,235,.2);padding:7px 14px;font-size:13px" onclick="openNew()">+ Novo</button>
+  </div>
+  <div class="sw"><svg class="si" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input type="text" placeholder="Buscar modelo ou placa..." id="si" oninput="rv()"></div>
+  <div class="spill" id="sf"></div>
+  <div id="vl"></div>
+</div>
+
+<!-- KANBAN -->
+<div class="pgk" id="pg-kan">
+  <div class="tb" style="padding-right:16px"><div><div class="pt">Kanban</div><div class="ps">Por etapa</div></div></div>
+  <div class="kwrap" id="kw"></div>
+</div>
+
+<!-- IMPORTAR -->
+<div class="pg" id="pg-imp">
+  <div class="tb"><div><div class="pt">Importar Excel</div><div class="ps" id="imp-last">—</div></div></div>
+  <div id="imp-content"></div>
+</div>
+
+<!-- ADMIN -->
+<div class="pg" id="pg-adm">
+  <div class="tb"><div><div class="pt">Administração</div></div></div>
+  <div id="adm-content"></div>
+</div>
+
+</div>
+
+<nav id="nav">
+  <button class="nb on" onclick="gn('dash',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Painel</span>
+  </button>
+  <button class="nb" onclick="gn('sem',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    <span>Semanal</span>
+  </button>
+  <button class="nb" onclick="gn('veic',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v10a2 2 0 01-2 2h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+    <span>Veículos</span>
+  </button>
+  <button class="nb" onclick="gn('kan',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="5" height="15" rx="1"/></svg>
+    <span>Kanban</span>
+  </button>
+  <button class="nb" id="nav-imp" onclick="gn('imp',this)">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+    <span>Importar</span>
+  </button>
+  <button class="nb" id="nav-adm" onclick="gn('adm',this)" style="display:none">
+    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+    <span>Admin</span>
+  </button>
+</nav>
+</div>
+
+<div id="mbg" onclick="cmbg(event)"><div id="mod"><div class="mhdl"></div><div id="mc"></div></div></div>
+<button class="fab" id="fab" onclick="openNew()" style="display:none">+</button>
+<div id="tst"></div>
+
+<script>
+const ETAPAS=['Recebimento','Aprovação Interna','Solicitar Vistoria','Lavação Detalhada','Fotos','Preparação Mecânica','Estética','Conferência/Showroom','Finalizado','Garantia','Etapa 10'];
+const SLA={Recebimento:4,'Aprovação Interna':8,'Solicitar Vistoria':24,'Lavação Detalhada':8,Fotos:8,'Preparação Mecânica':120,Estética:72,'Conferência/Showroom':24,Garantia:168,'Etapa 10':48};
+const EC={Recebimento:'#0891B2','Aprovação Interna':'#7C3AED','Solicitar Vistoria':'#D97706','Lavação Detalhada':'#2563EB',Fotos:'#DB2777','Preparação Mecânica':'#DC2626',Estética:'#EA580C','Conferência/Showroom':'#16A34A',Finalizado:'#9BA3BC',Garantia:'#7C3AED','Etapa 10':'#9BA3BC'};
+const AVC=['#2563EB','#7C3AED','#16A34A','#EA580C','#DB2777','#0891B2','#D97706'];
+
+// Equipe responsável por cada etapa
+const EQUIPE={
+  'Recebimento':{resp:'Carlos Eduardo',pessoas:['Carlos Eduardo'],cor:'#0891B2',icon:'📥'},
+  'Solicitar Vistoria':{resp:'Carlos Eduardo',pessoas:['Carlos Eduardo'],cor:'#D97706',icon:'🔍'},
+  'Lavação Detalhada':{resp:'Equipe rotativa',pessoas:['Micael','Maicki','Lucas','Ezequiel'],cor:'#2563EB',icon:'🚿'},
+  'Fotos':{resp:'Aline',pessoas:['Aline'],cor:'#DB2777',icon:'📸'},
+  'Preparação Mecânica':{resp:'Carlos Eduardo / Pablo',pessoas:['Carlos Eduardo','Pablo'],cor:'#DC2626',icon:'🔧'},
+  'Estética':{resp:'Lucas (supervisor)',pessoas:['Micael','Maicki','Lucas','Ezequiel'],cor:'#EA580C',icon:'✨',
+    subetapas:[
+      {nome:'Lavação completa',resp:'Micael'},
+      {nome:'Higienização',resp:'Maicki'},
+      {nome:'Polimento',resp:'Lucas ou Ezequiel'},
+      {nome:'Vitrificação',resp:'Ezequiel'},
+      {nome:'Finalização',resp:'Lucas'}
+    ]
+  },
+  'Conferência/Showroom':{resp:'Equipe',pessoas:['Carlos Eduardo','Pablo'],cor:'#16A34A',icon:'✅'}
+};
+
+const IV=[{id:"1Q5",modelo:"FIAT STRASA",placa:"SXU-5A87",etapa:"Etapa 10",status:"Em Andamento",entrada:"18/10/2025 12:10",tempoEtapa:"",obs:""},{id:"2Q5",modelo:"AUDI/Q5",placa:"QMP-4F99",etapa:"Garantia",status:"Em Andamento",entrada:"05/11/2025 13:35",tempoEtapa:"936h 55m",obs:"Fotos não batidas. Pintura AM."},{id:"3Cr",modelo:"CRUZE",placa:"RNS-0F91",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"08/04/2026 11:26",tempoEtapa:"313h 2m",obs:"PARADO ESPERANDO PEÇA DO MOTOR."},{id:"4Cr",modelo:"CRETA",placa:"RRS-0424",etapa:"Conferência/Showroom",status:"Em Andamento",entrada:"13/04/2026 14:16",tempoEtapa:"23h 50m",obs:""},{id:"5RR",modelo:"RANGE ROVER",placa:"RWA-8C01",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"14/04/2026 10:30",tempoEtapa:"87h 30m",obs:"Liberado com pendências."},{id:"6J7",modelo:"JAECOO 7",placa:"TNN-6B56",etapa:"Estética",status:"Em Andamento",entrada:"16/04/2026 13:18",tempoEtapa:"0h 0m",obs:"Falta martelinho."},{id:"7H6",modelo:"HAVAL H6",placa:"SRS-8H75",etapa:"Estética",status:"Em Andamento",entrada:"17/04/2026 09:04",tempoEtapa:"41h 33m",obs:"Fotos puladas — já vendido."},{id:"8R4",modelo:"RAV4",placa:"QWC-5J23",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"17/04/2026 09:19",tempoEtapa:"118h 12m",obs:"VENDIDO EM MEIO AO PROCESSO."},{id:"9SP",modelo:"SONG PLUS",placa:"SXJ-6E06",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"17/04/2026 14:58",tempoEtapa:"73h 12m",obs:""},{id:"10SP",modelo:"SONG PRO",placa:"SXF-0F80",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"17/04/2026 16:34",tempoEtapa:"49h 16m",obs:""},{id:"11FU",modelo:"FUSION",placa:"BBX-0J29",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"21/04/2026 08:28",tempoEtapa:"49h 17m",obs:""},{id:"12FB",modelo:"FASTBACK",placa:"RXU-7C80",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"21/04/2026 08:35",tempoEtapa:"49h 17m",obs:""},{id:"13ON",modelo:"ONIX",placa:"FYY-2J76",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"22/04/2026 11:16",tempoEtapa:"69h 44m",obs:""},{id:"14TC",modelo:"T-CROSS",placa:"FHH-1F64",etapa:"Preparação Mecânica",status:"Em Andamento",entrada:"22/04/2026 17:18",tempoEtapa:"0h 0m",obs:"Lavação extremamente suja."},{id:"15Q3",modelo:"Q3",placa:"QJW-5J59",etapa:"Estética",status:"Em Andamento",entrada:"29/03/2026 15:23",tempoEtapa:"90h 5m",obs:""},{id:"16EC",modelo:"ECLIPSE CROSS",placa:"RUE-6G91",etapa:"Estética",status:"Em Andamento",entrada:"08/04/2026 15:46",tempoEtapa:"71h 43m",obs:""}];
+const IU=[{id:"master",username:"rtcar.master",password:"RTCar@2026",name:"Master RTCar",role:"master",color:"#2563EB"},{id:"u2",username:"operador",password:"Oper@123",name:"Operador",role:"editor",color:"#16A34A"},{id:"u3",username:"visualizador",password:"View@123",name:"Visualizador",role:"viewer",color:"#7C3AED"}];
+
+let V=[],USERS=[],SEMANAS=[],CU=null,filt='Todos',lastImport=null,semTab_='atual',charts={};
+
+async function loadAll(){
+  try{
+    const rv=await window.storage.get('rtcar5-v',true);
+    V=rv&&rv.value?JSON.parse(rv.value):JSON.parse(JSON.stringify(IV));
+    const ru=await window.storage.get('rtcar5-u',true);
+    USERS=ru&&ru.value?JSON.parse(ru.value):JSON.parse(JSON.stringify(IU));
+    const rs=await window.storage.get('rtcar5-s',true);
+    SEMANAS=rs&&rs.value?JSON.parse(rs.value):[];
+    const rl=await window.storage.get('rtcar5-l',true);
+    lastImport=rl&&rl.value?rl.value:null;
+    if(!rv||!rv.value)await window.storage.set('rtcar5-v',JSON.stringify(V),true);
+    if(!ru||!ru.value)await window.storage.set('rtcar5-u',JSON.stringify(USERS),true);
+  }catch(e){V=JSON.parse(JSON.stringify(IV));USERS=JSON.parse(JSON.stringify(IU))}
+}
+async function saveV(){try{await window.storage.set('rtcar5-v',JSON.stringify(V),true)}catch(e){}}
+async function saveU(){try{await window.storage.set('rtcar5-u',JSON.stringify(USERS),true)}catch(e){}}
+async function saveS(){try{await window.storage.set('rtcar5-s',JSON.stringify(SEMANAS),true)}catch(e){}}
+
+function doLogin(){
+  const u=(document.getElementById('liu').value||'').trim().toLowerCase();
+  const p=document.getElementById('lip').value||'';
+  const f=USERS.find(x=>x.username.toLowerCase()===u&&x.password===p);
+  if(!f){document.getElementById('lerr').style.display='block';return}
+  document.getElementById('lerr').style.display='none';
+  CU=f;
+  document.getElementById('ls').style.display='none';
+  document.getElementById('app').style.display='flex';
+  document.getElementById('uav').textContent=f.name.charAt(0).toUpperCase();
+  document.getElementById('uav').style.background=f.color||'#2563EB';
+  document.getElementById('unm').textContent=f.name.split(' ')[0];
+  if(f.role==='master')document.getElementById('nav-adm').style.display='flex';
+  if(f.role==='viewer'){document.getElementById('btn-novo').style.display='none';document.getElementById('btn-fechar').style.display='none'}
+  if(f.role!=='master')document.getElementById('nav-imp').style.display='none';
+  ra();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('ls').style.display!=='none')doLogin()});
+
+function ph(s){if(!s)return 0;const h=s.match(/(\d+)h/),m=s.match(/(\d+)m/);return(h?+h[1]:0)+(m?+m[1]:0)/60}
+function pd(s){if(!s)return null;const p=s.match(/(\d{2})\/(\d{2})\/(\d{4})/);return p?new Date(+p[3],+p[2]-1,+p[1]):null}
+function ds(s){const d=pd(s);return d?Math.floor((Date.now()-d.getTime())/86400000):0}
+function alv(v){const h=ph(v.tempoEtapa),s=SLA[v.etapa]||999;return h>s*2?'dan':h>s?'wrn':'ok'}
+function uid(){return Math.random().toString(36).slice(2)+Date.now().toString(36)}
+function fd(s){return s?s.split(' ')[0]:'—'}
+function toast(m){const t=document.getElementById('tst');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2500)}
+function canEdit(){return CU&&(CU.role==='master'||CU.role==='editor')}
+function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:0}
+function getWeekLabel(d){
+  const s=new Date(d);s.setHours(0,0,0,0);s.setDate(s.getDate()-s.getDay()+1);
+  const e=new Date(s);e.setDate(e.getDate()+6);
+  return s.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' – '+e.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+}
+
+function gn(pg,btn){
+  document.querySelectorAll('.pg,.pgk').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+pg).classList.add('on');
+  btn.classList.add('on');
+  document.getElementById('fab').style.display=(pg==='veic'&&canEdit())?'flex':'none';
+  if(pg==='dash')rd();
+  if(pg==='sem')rsem();
+  if(pg==='veic')rv();
+  if(pg==='kan')rk();
+  if(pg==='imp')rimp();
+  if(pg==='adm')radm();
+}
+function ra(){rd();rv();rk()}
+
+// ===== DASHBOARD =====
+function rd(){
+  const now=new Date();
+  document.getElementById('dd').textContent=now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  const ac=V.filter(v=>v.status==='Em Andamento');
+  const mec=ac.filter(v=>v.etapa==='Preparação Mecânica');
+  const est=ac.filter(v=>v.etapa==='Estética');
+  const al=ac.filter(v=>alv(v)==='dan');
+  const cf=ac.filter(v=>v.etapa==='Conferência/Showroom');
+  document.getElementById('dm').innerHTML=`
+    <div class="mc macc"><div class="mlb">Em Andamento</div><div class="mv" style="color:var(--acc)">${ac.length}</div><div class="ms">veículos no processo</div></div>
+    <div class="mc mdan"><div class="mlb">Alertas Críticos</div><div class="mv" style="color:var(--red)">${al.length}</div><div class="ms">SLA ultrapassado</div></div>
+    <div class="mc mwrn"><div class="mlb">Prep. Mecânica</div><div class="mv" style="color:var(--yel)">${mec.length}</div><div class="ms">gargalo atual</div></div>
+    <div class="mc mok"><div class="mlb">Prontos Hoje</div><div class="mv" style="color:var(--grn)">${cf.length}</div><div class="ms">em conferência</div></div>`;
+  const cnt={};ETAPAS.forEach(e=>{cnt[e]=ac.filter(v=>v.etapa===e).length});
+  const mx=Math.max(...Object.values(cnt),1);
+  document.getElementById('dbc').innerHTML='<div class="bcht">'+ETAPAS.filter(e=>cnt[e]>0).map(e=>{
+    const p=Math.round(cnt[e]/mx*100),c=EC[e]||'#9BA3BC';
+    return`<div class="br"><div class="bn">${e}</div><div class="btr"><div class="bf" style="width:${p}%;background:${c}"></div></div><div class="bv">${cnt[e]}</div></div>`;
+  }).join('')+'</div>';
+  const cr=ac.filter(v=>alv(v)!=='ok').sort((a,b)=>ph(b.tempoEtapa)-ph(a.tempoEtapa));
+  document.getElementById('dal').innerHTML=cr.length===0
+    ?'<div class="alc ok"><div class="ai">✅</div><div class="at">Nenhum alerta crítico.</div></div>'
+    :cr.slice(0,5).map(v=>{const lv=alv(v);return`<div class="alc ${lv}" onclick="ov('${v.id}')"><div class="ai">${lv==='dan'?'🔴':'🟡'}</div><div class="at"><strong>${v.modelo} — ${v.placa}</strong>${v.etapa} · ${v.tempoEtapa||'—'}${v.obs?'<br><span style="opacity:.8">'+v.obs.slice(0,55)+'…</span>':''}</div></div>`;}).join('');
+  document.getElementById('dfc').innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center">
+    <div><div style="font-size:11px;color:var(--txt2);font-weight:700;margin-bottom:4px">HOJE</div><div style="font-size:24px;font-weight:700;color:var(--grn)">${cf.length}</div><div style="font-size:11px;color:var(--txt3)">conferência</div></div>
+    <div><div style="font-size:11px;color:var(--txt2);font-weight:700;margin-bottom:4px">ESTA SEMANA</div><div style="font-size:24px;font-weight:700;color:var(--acc)">${cf.length+Math.min(est.length,3)}</div><div style="font-size:11px;color:var(--txt3)">projetados</div></div>
+    <div><div style="font-size:11px;color:var(--txt2);font-weight:700;margin-bottom:4px">PRÓX. SEMANA</div><div style="font-size:24px;font-weight:700;color:var(--yel)">${4+Math.min(mec.length,4)}</div><div style="font-size:11px;color:var(--txt3)">projetados</div></div>
+  </div><div style="font-size:11px;color:var(--txt3);margin-top:10px;padding-top:8px;border-top:1px solid var(--brd)">Ritmo histórico: ~13 finalizações/semana</div>`;
+}
+
+// ===== RELATÓRIO SEMANAL =====
+function semTab(t,btn){
+  semTab_=t;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('sem-atual').style.display=t==='atual'?'block':'none';
+  document.getElementById('sem-hist').style.display=t==='hist'?'block':'none';
+  document.getElementById('sem-graf').style.display=t==='graf'?'block':'none';
+  if(t==='graf')renderGraficos();
+}
+
+function rsem(){
+  const ac=V.filter(v=>v.status==='Em Andamento');
+  const fin=V.filter(v=>v.status==='Finalizado'||v.etapa==='Finalizado');
+  const mec=ac.filter(v=>v.etapa==='Preparação Mecânica');
+  const est=ac.filter(v=>v.etapa==='Estética');
+  const conf=ac.filter(v=>v.etapa==='Conferência/Showroom');
+  const total=ac.length;
+  const semana=getWeekLabel(new Date());
+  document.getElementById('sem-sub').textContent=semana;
+
+  // ---- VISÃO PABLO (Mecânica) ----
+  const mecEntreguesEst=ac.filter(v=>v.etapa==='Estética'||v.etapa==='Conferência/Showroom'||v.etapa==='Finalizado').length;
+  const mecPrevSemana=mec.filter(v=>ph(v.tempoEtapa)<120).length;
+
+  // ---- VISÃO LUCAS (Estética) ----
+  const estFeitos=conf.length;
+  const estPendentes=est.length;
+  const estTotal=estFeitos+estPendentes;
+
+  // ---- ANÁLISE POR ETAPA ----
+  const etapasAtivas=ETAPAS.filter(e=>ac.some(v=>v.etapa===e)&&e!=='Finalizado');
+
+  let html=`
+  <div class="wk-header">
+    <div class="wk-title">📋 Relatório da semana</div>
+    <div class="wk-sub">${semana} · Gerado em ${new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</div>
+    <div class="wk-grid">
+      <div class="wk-stat"><div class="wk-stat-val">${total}</div><div class="wk-stat-lbl">Veículos ativos</div></div>
+      <div class="wk-stat"><div class="wk-stat-val">${conf.length}</div><div class="wk-stat-lbl">Prontos p/ venda</div></div>
+      <div class="wk-stat"><div class="wk-stat-val">${mec.length}</div><div class="wk-stat-lbl">Em mecânica</div></div>
+      <div class="wk-stat"><div class="wk-stat-val">${est.length}</div><div class="wk-stat-lbl">Em estética</div></div>
+    </div>
+  </div>
+
+  <!-- PABLO: MECÂNICA -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(220,38,38,.1)">🔧</div>
+      <div>
+        <div class="section-name">Preparação Mecânica</div>
+        <div class="section-resp">Pablo · Carlos Eduardo</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="text-align:center;background:var(--grnl);border:1px solid rgba(22,163,74,.2);border-radius:var(--r2);padding:12px">
+        <div style="font-size:22px;font-weight:700;color:var(--grn)">${mecEntreguesEst}</div>
+        <div style="font-size:11px;color:var(--grn);font-weight:600;margin-top:2px">Entregues p/ estética</div>
+      </div>
+      <div style="text-align:center;background:var(--yell);border:1px solid rgba(217,119,6,.2);border-radius:var(--r2);padding:12px">
+        <div style="font-size:22px;font-weight:700;color:var(--yel)">${mec.length}</div>
+        <div style="font-size:11px;color:var(--yel);font-weight:600;margin-top:2px">Previsão próx. semana</div>
+      </div>
+    </div>
+    ${mec.length>0?`
+    <div style="font-size:12px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Em andamento agora</div>
+    ${mec.sort((a,b)=>ph(b.tempoEtapa)-ph(a.tempoEtapa)).map(v=>{
+      const lv=alv(v);
+      return`<div class="alc ${lv==='dan'?'dan':lv==='wrn'?'wrn':'ok'}" onclick="ov('${v.id}')" style="margin-bottom:6px">
+        <div class="ai">${lv==='dan'?'🔴':lv==='wrn'?'🟡':'🟢'}</div>
+        <div class="at"><strong>${v.modelo} — ${v.placa}</strong>${v.tempoEtapa||'—'} na etapa · ${ds(v.entrada)} dias no sistema</div>
+      </div>`;}).join('')}`:'<div class="alc ok"><div class="ai">✅</div><div class="at">Nenhum veículo em mecânica.</div></div>'}
+  </div>
+
+  <!-- LUCAS: ESTÉTICA -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(234,88,12,.1)">✨</div>
+      <div>
+        <div class="section-name">Estética (Pacotes)</div>
+        <div class="section-resp">Lucas (supervisor) · Micael · Maicki · Ezequiel</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="text-align:center;background:var(--grnl);border:1px solid rgba(22,163,74,.2);border-radius:var(--r2);padding:12px">
+        <div style="font-size:22px;font-weight:700;color:var(--grn)">${estFeitos}</div>
+        <div style="font-size:11px;color:var(--grn);font-weight:600;margin-top:2px">Pacotes concluídos</div>
+      </div>
+      <div style="text-align:center;background:var(--orgl);border:1px solid rgba(234,88,12,.2);border-radius:var(--r2);padding:12px">
+        <div style="font-size:22px;font-weight:700;color:var(--org)">${estPendentes}</div>
+        <div style="font-size:11px;color:var(--org);font-weight:600;margin-top:2px">Pacotes pendentes</div>
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:12px;font-weight:700;color:var(--txt2);margin-bottom:6px">Sub-etapas do pacote</div>
+      ${EQUIPE['Estética'].subetapas.map(s=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--brd)">
+        <span style="font-size:13px;color:var(--txt)">${s.nome}</span>
+        <span class="person-chip"><span class="person-av" style="background:${personColor(s.resp)}">${s.resp.charAt(0)}</span>${s.resp}</span>
+      </div>`).join('')}
+    </div>
+    ${est.length>0?`
+    <div style="font-size:12px;font-weight:700;color:var(--txt2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">Em andamento agora</div>
+    ${est.sort((a,b)=>ph(b.tempoEtapa)-ph(a.tempoEtapa)).map(v=>{
+      const lv=alv(v);
+      return`<div class="alc ${lv==='dan'?'dan':lv==='wrn'?'wrn':'ok'}" onclick="ov('${v.id}')" style="margin-bottom:6px">
+        <div class="ai">${lv==='dan'?'🔴':lv==='wrn'?'🟡':'🟢'}</div>
+        <div class="at"><strong>${v.modelo} — ${v.placa}</strong>${v.tempoEtapa||'—'} na etapa</div>
+      </div>`;}).join('')}`:''}
+  </div>
+
+  <!-- DEMAIS ETAPAS -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="section-icon" style="background:rgba(37,99,235,.1)">📊</div>
+      <div><div class="section-name">Demais etapas</div><div class="section-resp">Visão completa do processo</div></div>
+    </div>
+    ${['Recebimento','Solicitar Vistoria','Lavação Detalhada','Fotos','Conferência/Showroom','Garantia'].map(etapa=>{
+      const vs=ac.filter(v=>v.etapa===etapa);
+      if(!vs.length)return'';
+      const eq=EQUIPE[etapa];
+      const c=EC[etapa]||'#9BA3BC';
+      return`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--brd)">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:16px">${eq?eq.icon:'📌'}</span>
+          <div><div style="font-weight:600;font-size:13px">${etapa}</div>
+          <div style="font-size:11px;color:var(--txt2)">${eq?eq.resp:'Equipe'}</div></div>
+        </div>
+        <span class="bdg" style="background:${c}18;color:${c};border:1px solid ${c}30">${vs.length} veíc.</span>
+      </div>`;}).join('')}
+  </div>
+
+  <!-- PRÓXIMA SEMANA -->
+  <div class="section-card" style="border-color:rgba(37,99,235,.2);background:var(--accl)">
+    <div class="section-header" style="border-color:rgba(37,99,235,.15)">
+      <div class="section-icon" style="background:rgba(37,99,235,.15)">🔮</div>
+      <div><div class="section-name" style="color:var(--acc)">Projeção — próxima semana</div><div class="section-resp">Baseada nos dados atuais</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="background:rgba(255,255,255,.7);border-radius:var(--r2);padding:12px;text-align:center">
+        <div style="font-size:20px;font-weight:700;color:var(--acc)">${mec.length}</div>
+        <div style="font-size:11px;color:var(--acc);font-weight:600;margin-top:2px">Saindo da mecânica</div>
+      </div>
+      <div style="background:rgba(255,255,255,.7);border-radius:var(--r2);padding:12px;text-align:center">
+        <div style="font-size:20px;font-weight:700;color:var(--grn)">${Math.min(est.length,4)+conf.length}</div>
+        <div style="font-size:11px;color:var(--grn);font-weight:600;margin-top:2px">Prontos p/ venda</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--acc);margin-top:10px;opacity:.8">
+      ${mec.filter(v=>alv(v)==='dan').length>0?`⚠️ ${mec.filter(v=>alv(v)==='dan').length} veículo(s) em mecânica com SLA crítico — podem atrasar a projeção.`:'✅ Sem alertas críticos em mecânica.'}
+    </div>
+  </div>`;
+
+  document.getElementById('sem-atual').innerHTML=html;
+  renderHistorico();
+  if(semTab_==='graf')renderGraficos();
+}
+
+function personColor(name){
+  const colors={'Carlos Eduardo':'#0891B2','Pablo':'#DC2626','Aline':'#DB2777','Lucas':'#16A34A','Micael':'#7C3AED','Maicki':'#2563EB','Ezequiel':'#EA580C'};
+  return colors[name]||'#9BA3BC';
+}
+
+function renderHistorico(){
+  if(!SEMANAS.length){
+    document.getElementById('sem-hist').innerHTML='<div class="alc inf"><div class="ai">📋</div><div class="at"><strong>Nenhum histórico ainda</strong>Clique em "Fechar semana" todo sábado após importar o Excel. O relatório ficará salvo aqui.</div></div>';
+    return;
+  }
+  document.getElementById('sem-hist').innerHTML=SEMANAS.slice().reverse().map((s,i)=>`
+    <div class="hist-item" onclick="verSemana(${SEMANAS.length-1-i})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start">
+        <div><div class="hist-week">📅 ${s.label}</div>
+        <div class="hist-sub">Fechado em ${s.fechadoEm}</div></div>
+        <span class="bdg bblu">${s.totalAtivos} ativos</span>
+      </div>
+      <div class="hist-chips">
+        <span class="bdg bgrn">✅ ${s.prontos} prontos</span>
+        <span class="bdg byel">🔧 ${s.emMecanica} mecânica</span>
+        <span class="bdg borg">✨ ${s.emEstetica} estética</span>
+      </div>
+    </div>`).join('');
+}
+
+function verSemana(i){
+  const s=SEMANAS[i];
+  document.getElementById('mc').innerHTML=`
+    <div class="mtit">📅 ${s.label}</div>
+    <div style="font-size:13px;color:var(--txt2);margin-bottom:16px">Fechado em ${s.fechadoEm}</div>
+    <div class="mg" style="margin-bottom:16px">
+      <div class="mc macc" style="padding:12px;text-align:center"><div class="mlb">Total ativos</div><div class="mv" style="font-size:22px;color:var(--acc)">${s.totalAtivos}</div></div>
+      <div class="mc mok" style="padding:12px;text-align:center"><div class="mlb">Prontos</div><div class="mv" style="font-size:22px;color:var(--grn)">${s.prontos}</div></div>
+      <div class="mc mwrn" style="padding:12px;text-align:center"><div class="mlb">Mecânica</div><div class="mv" style="font-size:22px;color:var(--yel)">${s.emMecanica}</div></div>
+      <div class="mc mpur" style="padding:12px;text-align:center"><div class="mlb">Estética</div><div class="mv" style="font-size:22px;color:var(--org)">${s.emEstetica}</div></div>
+    </div>
+    <div class="card csm">
+      <div class="srow"><div class="slbl">Alertas críticos</div><div class="sval" style="color:var(--red)">${s.alertasCrit}</div></div>
+      <div class="srow"><div class="slbl">Alertas de atenção</div><div class="sval" style="color:var(--yel)">${s.alertasWrn}</div></div>
+      <div class="srow"><div class="slbl">Em garantia</div><div class="sval" style="color:var(--pur)">${s.garantia}</div></div>
+    </div>
+    <button class="btn bgho" onclick="cm()">Fechar</button>`;
+  document.getElementById('mbg').classList.add('on');
+}
+
+function renderGraficos(){
+  const el=document.getElementById('sem-graf');
+  if(!SEMANAS.length){
+    el.innerHTML='<div class="alc inf"><div class="ai">📊</div><div class="at"><strong>Sem dados suficientes</strong>Feche pelo menos 2 semanas para ver os gráficos de evolução.</div></div>';
+    return;
+  }
+  el.innerHTML=`
+    <div class="card csm" style="margin-bottom:12px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:12px">Veículos prontos p/ venda (semana a semana)</div>
+      <div class="chart-wrap"><canvas id="ch1" role="img" aria-label="Gráfico de veículos prontos por semana">Evolução de veículos prontos por semana.</canvas></div>
+    </div>
+    <div class="card csm" style="margin-bottom:12px">
+      <div style="font-weight:700;font-size:14px;margin-bottom:12px">Mecânica vs Estética</div>
+      <div class="chart-wrap"><canvas id="ch2" role="img" aria-label="Gráfico comparativo mecânica vs estética">Comparativo mecânica e estética por semana.</canvas></div>
+    </div>
+    <div class="card csm">
+      <div style="font-weight:700;font-size:14px;margin-bottom:12px">Alertas críticos</div>
+      <div class="chart-wrap" style="height:160px"><canvas id="ch3" role="img" aria-label="Evolução de alertas críticos">Alertas críticos por semana.</canvas></div>
+    </div>`;
+
+  setTimeout(()=>{
+    const labels=SEMANAS.map(s=>s.label);
+    const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},maxRotation:30}},y:{beginAtZero:true,ticks:{stepSize:1}}}};
+
+    if(charts.ch1)charts.ch1.destroy();
+    if(charts.ch2)charts.ch2.destroy();
+    if(charts.ch3)charts.ch3.destroy();
+
+    charts.ch1=new Chart(document.getElementById('ch1'),{type:'bar',data:{labels,datasets:[{label:'Prontos',data:SEMANAS.map(s=>s.prontos),backgroundColor:'#16A34A',borderRadius:4}]},options:{...opts,plugins:{legend:{display:false}}}});
+    charts.ch2=new Chart(document.getElementById('ch2'),{type:'line',data:{labels,datasets:[{label:'Mecânica',data:SEMANAS.map(s=>s.emMecanica),borderColor:'#DC2626',backgroundColor:'rgba(220,38,38,.1)',fill:true,tension:.3},{label:'Estética',data:SEMANAS.map(s=>s.emEstetica),borderColor:'#EA580C',backgroundColor:'rgba(234,88,12,.1)',fill:true,tension:.3}]},options:{...opts,plugins:{legend:{display:true,labels:{font:{size:11},boxWidth:12}}}}});
+    charts.ch3=new Chart(document.getElementById('ch3'),{type:'bar',data:{labels,datasets:[{label:'Críticos',data:SEMANAS.map(s=>s.alertasCrit),backgroundColor:'#DC2626',borderRadius:4}]},options:{...opts,plugins:{legend:{display:false}}}});
+  },100);
+}
+
+async function fecharSemana(){
+  if(!CU||CU.role==='viewer'){toast('Sem permissão.');return}
+  const ac=V.filter(v=>v.status==='Em Andamento');
+  const snapshot={
+    label:getWeekLabel(new Date()),
+    fechadoEm:new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}),
+    totalAtivos:ac.length,
+    prontos:ac.filter(v=>v.etapa==='Conferência/Showroom').length,
+    emMecanica:ac.filter(v=>v.etapa==='Preparação Mecânica').length,
+    emEstetica:ac.filter(v=>v.etapa==='Estética').length,
+    alertasCrit:ac.filter(v=>alv(v)==='dan').length,
+    alertasWrn:ac.filter(v=>alv(v)==='wrn').length,
+    garantia:ac.filter(v=>v.etapa==='Garantia').length,
+    totalVeiculos:V.length
+  };
+  SEMANAS.push(snapshot);
+  await saveS();
+  toast('✅ Semana '+snapshot.label+' fechada!');
+  rsem();
+}
+
+// ===== VEHICLES =====
+function rv(){
+  const ac=V.filter(v=>v.status==='Em Andamento');
+  const q=(document.getElementById('si')||{}).value||'';
+  const cnt={};ETAPAS.forEach(e=>{const c=ac.filter(v=>v.etapa===e).length;if(c>0)cnt[e]=c});
+  document.getElementById('sf').innerHTML=['Todos',...Object.keys(cnt)].map(e=>`<div class="sp ${filt===e?'on':''}" onclick="sf2('${e}')">${e} ${e==='Todos'?ac.length:cnt[e]}</div>`).join('');
+  let ls=ac;
+  if(filt!=='Todos')ls=ls.filter(v=>v.etapa===filt);
+  if(q)ls=ls.filter(v=>v.modelo.toLowerCase().includes(q.toLowerCase())||v.placa.toLowerCase().includes(q.toLowerCase()));
+  ls.sort((a,b)=>ph(b.tempoEtapa)-ph(a.tempoEtapa));
+  document.getElementById('vcc').textContent=`${ls.length} de ${ac.length} em andamento`;
+  document.getElementById('vl').innerHTML=ls.length===0?'<div style="text-align:center;color:var(--txt3);padding:40px 0">Nenhum veículo encontrado</div>':ls.map(v=>{
+    const lv=alv(v),c=EC[v.etapa]||'#9BA3BC';
+    return`<div class="vc v${lv}" onclick="ov('${v.id}')">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:8px">
+        <div><div class="vm">${v.modelo}</div><div class="vp">${v.placa}</div></div>
+        <span class="bdg" style="background:${c}18;color:${c};border:1px solid ${c}30">${v.etapa}</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;color:var(--txt3)">${ds(v.entrada)} dias</span>
+        <span style="font-size:12px;font-family:var(--mono);color:var(--txt2);font-weight:500">${v.tempoEtapa||'—'}</span>
+      </div>
+    </div>`;}).join('');
+}
+function sf2(e){filt=e;rv()}
+
+// ===== KANBAN =====
+function rk(){
+  const ac=V.filter(v=>v.status==='Em Andamento');
+  document.getElementById('kw').innerHTML=ETAPAS.filter(e=>ac.some(v=>v.etapa===e)).map(e=>{
+    const vs=ac.filter(v=>v.etapa===e),c=EC[e]||'#9BA3BC';
+    return`<div class="kcol"><div class="kh"><div class="kt" style="color:${c}">${e}</div><div class="kn">${vs.length}</div></div>
+    <div class="kb">${vs.map(v=>{const lv=alv(v),dot=lv==='dan'?'🔴':lv==='wrn'?'🟡':'🟢';
+      return`<div class="kc" onclick="ov('${v.id}')">
+        <div style="display:flex;justify-content:space-between"><div class="km">${v.modelo}</div><span>${dot}</span></div>
+        <div class="kpl">${v.placa}</div><div class="kti">${v.tempoEtapa||'—'}</div>
+      </div>`;}).join('')}</div></div>`;}).join('');
+}
+
+// ===== IMPORT =====
+function rimp(){
+  const el=document.getElementById('imp-last');
+  if(el)el.textContent=lastImport?'Última importação: '+lastImport:'Nenhuma importação realizada';
+  document.getElementById('imp-content').innerHTML=`
+    <div class="alc inf" style="margin-bottom:16px"><div class="ai">ℹ️</div>
+    <div class="at"><strong>Fluxo recomendado</strong>Todo sábado: exporte o Excel do Kanban → importe aqui → clique "Fechar semana" na aba Semanal. O histórico fica salvo automaticamente.</div></div>
+    <div class="stit">Selecionar arquivo</div>
+    <div class="drop-zone" id="dz" onclick="document.getElementById('fi').click()" ondragover="dzO(event)" ondragleave="dzL()" ondrop="dzD(event)">
+      <input type="file" id="fi" accept=".xlsx,.xls" onchange="hf(this.files[0])">
+      <div style="font-size:32px;margin-bottom:12px">📊</div>
+      <div style="font-weight:700;font-size:15px;margin-bottom:6px">Toque para selecionar o Excel</div>
+      <div style="font-size:13px;color:var(--txt2)">Arquivo exportado do Kanban RTCar (.xlsx)</div>
+    </div>
+    <div id="imp-prev" style="margin-top:16px"></div>`;
+}
+function dzO(e){e.preventDefault();document.getElementById('dz').classList.add('over')}
+function dzL(){document.getElementById('dz').classList.remove('over')}
+function dzD(e){e.preventDefault();dzL();const f=e.dataTransfer.files[0];if(f)hf(f)}
+function hf(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=function(e){
+    try{const wb=XLSX.read(e.target.result,{type:'array'});pxl(wb,file.name)}
+    catch(err){document.getElementById('imp-prev').innerHTML='<div class="alc dan"><div class="ai">❌</div><div class="at"><strong>Erro ao ler o arquivo</strong>Use o arquivo exportado do Kanban (.xlsx).</div></div>'}
+  };
+  r.readAsArrayBuffer(file);
+}
+function pxl(wb,fname){
+  const sn=wb.SheetNames;
+  const vs=wb.Sheets['Lista de Veículos']||wb.Sheets[sn[1]]||wb.Sheets[sn[0]];
+  if(!vs){document.getElementById('imp-prev').innerHTML='<div class="alc dan"><div class="ai">❌</div><div class="at"><strong>Aba não encontrada</strong>Verifique se é o arquivo correto.</div></div>';return}
+  const rows=XLSX.utils.sheet_to_json(vs,{defval:''});
+  const nv=rows.filter(r=>(r['ID']||r['id'])&&(r['Modelo']||r['modelo'])).map(r=>({
+    id:(r['ID']||r['id']||uid()).toString(),
+    modelo:(r['Modelo']||r['modelo']||'').toString().trim(),
+    placa:(r['Placa']||r['placa']||'').toString().trim(),
+    etapa:(r['Etapa Atual']||r['etapa']||'Recebimento').toString(),
+    status:(r['Status']||r['status']||'').toString()==='Finalizado'?'Finalizado':'Em Andamento',
+    entrada:(r['Data Entrada']||r['entrada']||'').toString(),
+    tempoEtapa:(r['Tempo na Etapa']||r['tempoEtapa']||'').toString(),
+    obs:(r['Observações']||r['obs']||'').toString().slice(0,500)
+  }));
+  if(!nv.length){document.getElementById('imp-prev').innerHTML='<div class="alc dan"><div class="ai">❌</div><div class="at"><strong>Nenhum veículo encontrado</strong></div></div>';return}
+  const and=nv.filter(v=>v.status==='Em Andamento').length;
+  const fin=nv.filter(v=>v.status==='Finalizado').length;
+  document.getElementById('imp-prev').innerHTML=`
+    <div class="card">
+      <div style="font-weight:700;font-size:15px;margin-bottom:12px">📋 Prévia</div>
+      <div class="srow"><div class="slbl">Arquivo</div><div class="sval" style="font-size:11px">${fname}</div></div>
+      <div class="srow"><div class="slbl">Total de veículos</div><div class="sval">${nv.length}</div></div>
+      <div class="srow"><div class="slbl">Em andamento</div><div class="sval" style="color:var(--acc)">${and}</div></div>
+      <div class="srow"><div class="slbl">Finalizados</div><div class="sval" style="color:var(--grn)">${fin}</div></div>
+    </div>
+    <div class="alc wrn"><div class="ai">⚠️</div><div class="at"><strong>Atenção</strong>Os dados atuais serão substituídos pelos ${nv.length} veículos do arquivo.</div></div>
+    <button class="btn bsuc" onclick='ci(${JSON.stringify(nv).replace(/'/g,"&#39;")})'>✅ Confirmar importação</button>
+    <button class="btn bgho" onclick="rimp()">Cancelar</button>`;
+}
+async function ci(nv){
+  V=nv;await saveV();
+  lastImport=new Date().toLocaleString('pt-BR');
+  await window.storage.set('rtcar5-l',lastImport,true);
+  ra();
+  toast('✅ '+V.length+' veículos importados!');
+  document.getElementById('imp-prev').innerHTML=`<div class="alc ok"><div class="ai">✅</div><div class="at"><strong>Importação concluída!</strong>${V.length} veículos carregados. Agora vá em Semanal → "Fechar semana" para salvar o snapshot desta semana.</div></div>`;
+}
+
+// ===== ADMIN =====
+function radm(){
+  if(!CU||CU.role!=='master')return;
+  document.getElementById('adm-content').innerHTML=`
+    <div class="stit">Usuários</div>
+    <div class="card" style="margin-bottom:16px">${USERS.map(u=>`
+      <div class="usr-row">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="uavbig" style="background:${u.color||'#2563EB'}">${u.name.charAt(0)}</div>
+          <div><div style="font-weight:700;font-size:14px">${u.name}</div>
+          <div style="font-size:12px;color:var(--txt2);font-family:var(--mono)">@${u.username}</div></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="rtag r${u.role}">${u.role==='master'?'Master':u.role==='editor'?'Editor':'Viewer'}</span>
+          ${u.role!=='master'?`<button onclick="delUser('${u.id}')" style="border:none;background:var(--redl);color:var(--red);border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer;font-weight:700">✕</button>`:''}
+        </div>
+      </div>`).join('')}</div>
+    <div class="stit">Criar usuário</div>
+    <div class="card">
+      <div style="margin-bottom:12px"><div class="mlab">Nome</div><input id="nu-n" placeholder="Nome completo"></div>
+      <div style="margin-bottom:12px"><div class="mlab">Usuário</div><input id="nu-u" placeholder="usuario.login" autocapitalize="none"></div>
+      <div style="margin-bottom:12px"><div class="mlab">Senha</div><input id="nu-p" type="password" placeholder="Mínimo 6 caracteres"></div>
+      <div style="margin-bottom:12px"><div class="mlab">Perfil</div>
+        <select id="nu-r"><option value="editor">Editor — pode editar</option><option value="viewer">Visualizador — somente leitura</option></select>
+      </div>
+      <button class="btn bpri" onclick="createUser()">Criar usuário</button>
+    </div>`;
+}
+async function createUser(){
+  const n=(document.getElementById('nu-n').value||'').trim();
+  const u=(document.getElementById('nu-u').value||'').trim().toLowerCase();
+  const p=(document.getElementById('nu-p').value||'').trim();
+  const r=document.getElementById('nu-r').value;
+  if(!n||!u||!p){toast('Preencha todos os campos!');return}
+  if(p.length<6){toast('Senha: mínimo 6 caracteres!');return}
+  if(USERS.find(x=>x.username.toLowerCase()===u)){toast('Usuário já existe!');return}
+  USERS.push({id:uid(),username:u,password:p,name:n,role:r,color:AVC[USERS.length%AVC.length]});
+  await saveU();radm();toast('Usuário criado!');
+}
+async function delUser(id){USERS=USERS.filter(u=>u.id!==id);await saveU();radm();toast('Removido.')}
+
+// ===== PROFILE =====
+function openProfile(){
+  document.getElementById('mc').innerHTML=`
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div style="width:52px;height:52px;border-radius:50%;background:${CU.color||'#2563EB'};display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff">${CU.name.charAt(0)}</div>
+      <div><div class="mtit" style="margin-bottom:4px">${CU.name}</div><div style="font-family:var(--mono);font-size:13px;color:var(--txt2)">@${CU.username}</div></div>
+    </div>
+    <div style="margin-bottom:20px"><span class="rtag r${CU.role}" style="font-size:13px;padding:4px 14px">${CU.role==='master'?'👑 Master':CU.role==='editor'?'✏️ Editor':'👁 Visualizador'}</span></div>
+    <div class="stit">Alterar senha</div>
+    <div style="margin-bottom:12px"><div class="mlab">Senha atual</div><input id="cp-o" type="password" placeholder="••••••••"></div>
+    <div style="margin-bottom:12px"><div class="mlab">Nova senha</div><input id="cp-n" type="password" placeholder="Mínimo 6 caracteres"></div>
+    <button class="btn bpri" onclick="changePass()">Salvar</button>
+    <button class="btn bdng" onclick="logout()">Sair</button>
+    <button class="btn bgho" onclick="cm()">Fechar</button>`;
+  document.getElementById('mbg').classList.add('on');
+}
+async function changePass(){
+  const o=(document.getElementById('cp-o').value||'').trim();
+  const n=(document.getElementById('cp-n').value||'').trim();
+  if(o!==CU.password){toast('Senha atual incorreta!');return}
+  if(n.length<6){toast('Mínimo 6 caracteres!');return}
+  const u=USERS.find(x=>x.id===CU.id);if(u){u.password=n;CU.password=n}
+  await saveU();cm();toast('Senha alterada!');
+}
+function logout(){CU=null;filt='Todos';document.getElementById('app').style.display='none';document.getElementById('ls').style.display='flex';document.getElementById('liu').value='';document.getElementById('lip').value='';document.getElementById('nav-adm').style.display='none';cm()}
+
+// ===== VEHICLE MODAL =====
+function ov(id){
+  const v=V.find(x=>x.id===id);if(!v)return;
+  const lv=alv(v),c=EC[v.etapa]||'#9BA3BC',can=canEdit();
+  const eq=EQUIPE[v.etapa];
+  document.getElementById('mc').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+      <div><div class="mtit" style="margin-bottom:4px">${v.modelo}</div><div style="font-family:var(--mono);font-size:14px;color:var(--txt2)">${v.placa}</div></div>
+      <span class="bdg ${lv==='dan'?'bred':lv==='wrn'?'byel':'bgrn'}">${lv==='dan'?'🔴 Crítico':lv==='wrn'?'🟡 Atenção':'🟢 Normal'}</span>
+    </div>
+    ${eq?`<div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:10px 12px;background:var(--bg3);border-radius:var(--r2)">
+      <span style="font-size:20px">${eq.icon}</span>
+      <div><div style="font-size:12px;font-weight:700">${eq.resp}</div>
+      <div style="font-size:11px;color:var(--txt2)">${eq.pessoas.map(p=>`<span class="person-chip" style="display:inline-flex;align-items:center;gap:4px"><span class="person-av" style="background:${personColor(p)}">${p.charAt(0)}</span>${p}</span>`).join('')}</div></div>
+    </div>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px">
+      <div class="card csm" style="margin:0"><div class="mlab">Etapa</div><div style="font-size:13px;font-weight:700;color:${c};margin-top:4px">${v.etapa}</div></div>
+      <div class="card csm" style="margin:0"><div class="mlab">Tempo etapa</div><div style="font-size:13px;font-weight:700;margin-top:4px">${v.tempoEtapa||'—'}</div></div>
+      <div class="card csm" style="margin:0"><div class="mlab">Entrada</div><div style="font-size:13px;margin-top:4px">${fd(v.entrada)}</div></div>
+      <div class="card csm" style="margin:0"><div class="mlab">No sistema</div><div style="font-size:13px;margin-top:4px">${ds(v.entrada)} dias</div></div>
+    </div>
+    ${v.obs?`<div style="margin-bottom:16px"><div class="mlab">Observações</div><div class="mobs">${v.obs}</div></div>`:''}
+    ${can?`
+      <div style="margin-bottom:12px"><div class="mlab">Avançar etapa</div>
+        <select id="ee">${ETAPAS.map(e=>`<option value="${e}" ${e===v.etapa?'selected':''}>${e}</option>`).join('')}</select>
+      </div>
+      <div style="margin-bottom:12px"><div class="mlab">Adicionar observação</div><textarea id="eo" placeholder="Atualização..."></textarea></div>
+      <button class="btn bpri" onclick="sv('${id}')">Salvar</button>`
+    :'<div style="font-size:13px;color:var(--txt2);text-align:center;padding:8px;background:var(--bg3);border-radius:var(--r2)">👁 Somente leitura</div>'}
+    <button class="btn bgho" onclick="cm()">Fechar</button>`;
+  document.getElementById('mbg').classList.add('on');
+}
+async function sv(id){
+  const v=V.find(x=>x.id===id);if(!v||!canEdit())return;
+  const ne=document.getElementById('ee').value,no=(document.getElementById('eo').value||'').trim();
+  const now=new Date().toLocaleString('pt-BR');
+  if(ne!==v.etapa){v.etapa=ne;v.tempoEtapa='0h 0m';if(ne==='Finalizado')v.status='Finalizado'}
+  if(no)v.obs=v.obs?v.obs+'\n['+now+'] '+no:'['+now+'] '+no;
+  await saveV();cm();ra();toast('Salvo!');
+}
+function openNew(){
+  if(!canEdit())return;
+  document.getElementById('mc').innerHTML=`
+    <div class="mtit">Novo veículo</div>
+    <div style="margin-bottom:12px"><div class="mlab">Modelo</div><input id="nm" placeholder="Ex: TOYOTA/COROLLA"></div>
+    <div style="margin-bottom:12px"><div class="mlab">Placa</div><input id="np" placeholder="AAA-0000" style="text-transform:uppercase"></div>
+    <div style="margin-bottom:12px"><div class="mlab">Etapa inicial</div>
+      <select id="ne">${ETAPAS.filter(e=>e!=='Finalizado').map(e=>`<option>${e}</option>`).join('')}</select>
+    </div>
+    <div style="margin-bottom:12px"><div class="mlab">Observações</div><textarea id="no2" placeholder="Observações..."></textarea></div>
+    <button class="btn bpri" onclick="sn()">Cadastrar</button>
+    <button class="btn bgho" onclick="cm()">Cancelar</button>`;
+  document.getElementById('mbg').classList.add('on');
+}
+async function sn(){
+  const mo=(document.getElementById('nm').value||'').trim().toUpperCase();
+  const pl=(document.getElementById('np').value||'').trim().toUpperCase();
+  const et=document.getElementById('ne').value;
+  const ob=(document.getElementById('no2').value||'').trim();
+  if(!mo||!pl){toast('Preencha modelo e placa!');return}
+  const now=new Date(),en=now.toLocaleDateString('pt-BR')+' '+now.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  V.push({id:uid(),modelo:mo,placa:pl,etapa:et,status:'Em Andamento',entrada:en,tempoEtapa:'0h 0m',obs:ob});
+  await saveV();cm();ra();toast('Cadastrado!');
+}
+function cm(){document.getElementById('mbg').classList.remove('on')}
+function cmbg(e){if(e.target===document.getElementById('mbg'))cm()}
+
+setInterval(async()=>{
+  try{const r=await window.storage.get('rtcar5-v',true);if(r&&r.value){const rm=JSON.parse(r.value);if(JSON.stringify(rm)!==JSON.stringify(V)){V=rm;ra()}}}catch(e){}
+},8000);
+
+window.addEventListener('DOMContentLoaded',()=>loadAll());
+</script>
+</body>
+</html>
